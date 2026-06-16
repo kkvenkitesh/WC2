@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>World Cup 2026 Tracker</title>
+<style>
+  :root {
+    --bg1:#eef2f9; --bg2:#e3e9f5;
+    --ink:#0b1437; --text:#1a2240; --muted:#6b7493;
+    --card:#ffffff; --line:#e7ebf3;
+    --brand:#2f5bff; --brand2:#7a3cff;
+    --win:#10b981; --winbg:#e9fbf3;
+    --draw:#f59e0b; --drawbg:#fff6e6;
+    --up:#94a0bd; --upbg:#f3f5fb;
+    --live:#ef4444;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; color:var(--text);
+    font-family:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(122,60,255,0.12), transparent 60%),
+      radial-gradient(900px 500px at -10% 0%, rgba(47,91,255,0.12), transparent 55%),
+      linear-gradient(180deg, var(--bg1), var(--bg2));
+    background-attachment:fixed; min-height:100vh;
+  }
+  .wrap { max-width:840px; margin:0 auto; padding:0 16px 48px; }
+
+  .hero {
+    position:relative; margin:0 -16px 22px; padding:34px 28px 30px; overflow:hidden;
+    background:linear-gradient(120deg, var(--brand), var(--brand2));
+    color:#fff;
+  }
+  .hero::after {
+    content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(420px 220px at 90% 120%, rgba(255,255,255,0.18), transparent 60%),
+      radial-gradient(300px 180px at 10% -20%, rgba(255,255,255,0.14), transparent 60%);
+    pointer-events:none;
+  }
+  .hero h1 { margin:0; font-size:30px; font-weight:800; letter-spacing:-0.6px; position:relative; z-index:1; }
+  .hero .sub { margin:8px 0 0; font-size:12.5px; color:rgba(255,255,255,0.92); position:relative; z-index:1; }
+  .status-pill {
+    display:inline-block; font-size:11px; font-weight:800; letter-spacing:.4px;
+    padding:3px 10px; border-radius:999px; background:rgba(255,255,255,0.92); color:var(--ink);
+  }
+
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .tab {
+    background:rgba(255,255,255,0.7); border:1px solid var(--line); cursor:pointer;
+    color:var(--muted); padding:9px 18px; font-size:14px; font-weight:700; border-radius:999px;
+    transition:.15s;
+  }
+  .tab:hover { color:var(--ink); }
+  .tab.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  .card {
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:15px 17px; margin-bottom:12px;
+    box-shadow:0 6px 22px rgba(20,30,80,0.06);
+    position:relative; overflow:hidden;
+    transition:.15s; border-left:5px solid transparent;
+  }
+  .card:hover { transform:translateY(-1px); box-shadow:0 10px 28px rgba(20,30,80,0.10); }
+  .card.oc-home, .card.oc-away { border-left-color:var(--win); }
+  .card.oc-draw { border-left-color:var(--draw); }
+  .card.upcoming { border-left-color:var(--up); background:linear-gradient(0deg,var(--upbg),#fff); }
+
+  .meta { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .grp { color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.2px; }
+  .chip { font-size:10.5px; font-weight:800; letter-spacing:.5px; padding:3px 9px; border-radius:999px; }
+  .chip-ft { background:var(--winbg); color:#0a7a55; }
+  .chip-up { background:var(--upbg); color:var(--muted); }
+
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .team { font-weight:600; font-size:15.5px; flex:1; color:var(--text); }
+  .team.away { text-align:right; }
+  .team.win { font-weight:800; color:var(--ink); }
+  .team:not(.away).win::after { content:" \2713"; color:var(--win); font-weight:800; }
+  .team.away.win::before { content:"\2713 "; color:var(--win); font-weight:800; }
+  .team.lose { color:var(--muted); }
+  .score {
+    font-weight:800; font-size:20px; min-width:78px; text-align:center; color:var(--ink);
+    background:var(--upbg); border-radius:10px; padding:4px 8px;
+  }
+  .card.oc-draw .score { background:var(--drawbg); color:#b6790a; }
+  .card.oc-home .score, .card.oc-away .score { background:var(--winbg); color:#0a7a55; }
+  .score.dim { color:var(--muted); font-weight:700; font-size:14px; background:transparent; }
+
+  .summary-wrap { margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); }
+  .summary { margin:0; font-size:13.5px; line-height:1.55; color:var(--text); }
+  .summary.loading { color:var(--muted); font-style:italic; }
+
+  h2.sec { font-size:12px; color:var(--ink); letter-spacing:1px; margin:24px 0 10px; font-weight:800; opacity:.7; }
+  table {
+    width:100%; border-collapse:collapse; font-size:13px;
+    background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 6px 22px rgba(20,30,80,0.06);
+  }
+  th { color:var(--muted); font-weight:700; padding:10px 6px; text-align:center; background:var(--upbg); font-size:11px; letter-spacing:.3px; }
+  th.l, td.l { text-align:left; }
+  td { padding:9px 6px; text-align:center; border-top:1px solid var(--line); }
+  tr.qual { background:var(--winbg); }
+  tr.qual td:first-child { color:#0a7a55; font-weight:800; }
+  .grp-title { font-size:13px; color:var(--ink); font-weight:800; margin:22px 0 8px; }
+
+  .err { background:#fdecec; border:1px solid var(--live); color:#a11; padding:11px; border-radius:12px; font-size:13px; margin-bottom:14px; }
+  .source { color:var(--muted); font-size:11px; margin-top:26px; line-height:1.6; background:rgba(255,255,255,0.6); padding:12px 14px; border-radius:12px; border:1px solid var(--line); }
+  a { color:var(--brand); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>World Cup 2026</h1>
+    <div class="sub"><span id="subline">Fetching schedule and results…</span> &nbsp;·&nbsp; <span id="status" class="status-pill">Loading…</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="matches">Matches</button>
+    <button class="tab" data-tab="standings">Groups</button>
+    <button class="tab" data-tab="scorers">Scorers</button>
+  </div>
+
+  <div id="err" class="err" style="display:none"></div>
+  <div id="view"></div>
+
+  <div class="source">
+    Data: openfootball (public domain), updated roughly daily by volunteers — not minute-by-minute live.
+    Standings and scorer rankings are computed from match results. Refreshes every 5 minutes.
+    Not affiliated with or endorsed by FIFA.
+  </div>
+</div>
+
+<script>
+const SOURCES = [
+  "https://raw.githubusercontent.com/upbound-web/worldcup-live.json/master/2026/worldcup.json",
+  "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json"
+];
+
+let DATA = null;
+let TAB = "matches";
+let summaries = {};
+let requested = {};
+let busy = null;
+
+const $ = (s) => document.querySelector(s);
+const el = (t, props={}, kids=[]) => {
+  const e = document.createElement(t);
+  for (const k in props) {
+    if (k === "class") e.className = props[k];
+    else if (k === "html") e.innerHTML = props[k];
+    else e.setAttribute(k, props[k]);
+  }
+  (Array.isArray(kids) ? kids : [kids]).forEach(c => c && e.append(c));
+  return e;
+};
+
+function matchId(m, i) { return `${i}_${m.team1}_${m.team2}`.replace(/\s/g,""); }
+function isPlaceholder(name) { return /^[WL]\d/.test(name) || /winner|loser|runner/i.test(name); }
+function hasScore(m) { return m.score && Array.isArray(m.score.ft) && m.score.ft.length === 2; }
+function isFinished(m) { return hasScore(m); }
+function isUpcoming(m) { return !hasScore(m); }
+
+async function load() {
+  let lastErr = "";
+  for (const url of SOURCES) {
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) { lastErr = `HTTP ${r.status}`; continue; }
+      const j = await r.json();
+      if (j && Array.isArray(j.matches)) {
+        DATA = j;
+        $("#err").style.display = "none";
+        $("#status").textContent = "LIVE DATA";
+        $("#status").style.color = "var(--accent)";
+        const done = j.matches.filter(isFinished).length;
+        $("#subline").textContent = `${j.matches.length} matches · ${done} played · updates ~daily`;
+        render();
+        return;
+      }
+    } catch (e) { lastErr = e.message; }
+  }
+  $("#status").textContent = "ERROR";
+  $("#status").style.color = "var(--live)";
+  $("#err").style.display = "block";
+  $("#err").textContent = `Could not load data (${lastErr}). GitHub raw may be temporarily unavailable; it will retry.`;
+}
+
+// ---- compute standings from finished group-stage matches ----
+function computeStandings() {
+  const groups = {};
+  DATA.matches.forEach(m => {
+    if (!m.group) return;
+    if (isPlaceholder(m.team1) || isPlaceholder(m.team2)) return;
+    groups[m.group] = groups[m.group] || {};
+    for (const t of [m.team1, m.team2]) {
+      groups[m.group][t] = groups[m.group][t] ||
+        { team:t, P:0,W:0,D:0,L:0,GF:0,GA:0,GD:0,Pts:0 };
+    }
+    if (!isFinished(m)) return;
+    const [a,b] = m.score.ft;
+    const h = groups[m.group][m.team1], aw = groups[m.group][m.team2];
+    h.P++; aw.P++; h.GF+=a; h.GA+=b; aw.GF+=b; aw.GA+=a;
+    if (a>b){h.W++;h.Pts+=3;aw.L++;}
+    else if (b>a){aw.W++;aw.Pts+=3;h.L++;}
+    else {h.D++;aw.D++;h.Pts++;aw.Pts++;}
+  });
+  const out = [];
+  Object.keys(groups).sort().forEach(g => {
+    const rows = Object.values(groups[g]);
+    rows.forEach(r => r.GD = r.GF - r.GA);
+    rows.sort((x,y) => y.Pts-x.Pts || y.GD-x.GD || y.GF-x.GF || x.team.localeCompare(y.team));
+    out.push({ group:g, table:rows });
+  });
+  return out;
+}
+
+// ---- compute scorers from goals arrays ----
+function computeScorers() {
+  const tally = {};
+  DATA.matches.forEach(m => {
+    const add = (arr, team) => (arr||[]).forEach(g => {
+      if (!g.name) return;
+      if (g.owngoal) return; // own goals don't count toward a scorer's tally
+      const k = g.name + "|" + team;
+      tally[k] = tally[k] || { name:g.name, team, goals:0, pens:0 };
+      tally[k].goals++;
+      if (g.penalty) tally[k].pens++;
+    });
+    add(m.goals1, m.team1);
+    add(m.goals2, m.team2);
+  });
+  return Object.values(tally).sort((a,b) => b.goals-a.goals || a.name.localeCompare(b.name));
+}
+
+function fmtTime(m) {
+  // openfootball gives e.g. "13:00 UTC-6" or "19:00". Show date + raw time.
+  const d = new Date(m.date + "T12:00:00Z");
+  const ds = d.toLocaleDateString([], { weekday:"short", month:"short", day:"numeric" });
+  return `${ds} · ${m.time || ""}`;
+}
+
+function scoreText(m) {
+  if (!hasScore(m)) return "vs";
+  const [a,b] = m.score.ft;
+  let s = `${a} - ${b}`;
+  if (m.score.p) s += ` (pens ${m.score.p[0]}-${m.score.p[1]})`;
+  else if (m.score.et) s += " (AET)";
+  return s;
+}
+
+function outcome(m) {
+  if (!isFinished(m)) return "upcoming";
+  const [a,b] = m.score.ft;
+  if (a === b) return "draw";
+  return a > b ? "home" : "away";
+}
+
+function matchCard(m, i) {
+  const id = matchId(m, i);
+  const finished = isFinished(m);
+  const oc = outcome(m);
+  const card = el("div", { class:"card " + (finished ? "done" : "upcoming") + " oc-" + oc });
+  const meta = el("div", { class:"meta" }, [
+    el("span", { class:"grp" }, document.createTextNode(`${m.group || m.round || ""} · ${m.ground || ""}`)),
+    finished ? el("span", { class:"chip chip-ft" }, document.createTextNode("FULL TIME"))
+             : el("span", { class:"chip chip-up" }, document.createTextNode(fmtTime(m)))
+  ]);
+  const t1 = el("span", { class:"team" + (oc==="home" ? " win" : oc==="away" ? " lose" : "") },
+    document.createTextNode(m.team1));
+  const t2 = el("span", { class:"team away" + (oc==="away" ? " win" : oc==="home" ? " lose" : "") },
+    document.createTextNode(m.team2));
+  const row = el("div", { class:"row" }, [
+    t1,
+    el("span", { class:"score" + (finished?"":" dim") }, document.createTextNode(scoreText(m))),
+    t2,
+  ]);
+  card.append(meta, row);
+
+  // goalscorers per team, with penalty / own-goal markers
+  if (finished) {
+    const fmtGoals = (arr) => (arr||[]).map(g => {
+      let s = `${g.name} ${g.minute}'`;
+      if (g.penalty) s += " (pen)";
+      if (g.owngoal) s += " (OG)";
+      return s;
+    });
+    const g1 = fmtGoals(m.goals1), g2 = fmtGoals(m.goals2);
+    if (g1.length || g2.length) {
+      const gw = el("div", { style:"margin-top:8px;display:flex;gap:12px;font-size:12px" });
+      gw.append(
+        el("div", { style:"flex:1;color:var(--muted)" },
+          document.createTextNode(g1.length ? "\u26bd " + g1.join(", ") : "")),
+        el("div", { style:"flex:1;text-align:right;color:var(--muted)" },
+          document.createTextNode(g2.length ? g2.join(", ") + " \u26bd" : ""))
+      );
+      card.append(gw);
+    }
+  }
+
+  if (finished) {
+    const wrap = el("div", { class:"summary-wrap" });
+    if (summaries[id]) {
+      wrap.append(el("p", { class:"summary" }, document.createTextNode(summaries[id])));
+    } else {
+      wrap.append(el("p", { class:"summary loading" }, document.createTextNode("Generating match summary…")));
+      // auto-fetch once per match
+      if (!requested[id]) { requested[id] = true; fetchSummary(m, id); }
+    }
+    card.append(wrap);
+  }
+  return card;
+}
+
+async function fetchSummary(m, id) {
+  const scorers = [...(m.goals1||[]).map(g=>`${g.name} ${g.minute}'${g.penalty?" pen":""}${g.owngoal?" OG":""} (${m.team1})`),
+                   ...(m.goals2||[]).map(g=>`${g.name} ${g.minute}'${g.penalty?" pen":""}${g.owngoal?" OG":""} (${m.team2})`)].join(", ");
+  try {
+    const r = await fetch("/api/summary", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({
+        team1:m.team1, team2:m.team2,
+        s1:m.score.ft[0], s2:m.score.ft[1],
+        ctx:m.group||m.round, scorers
+      })
+    });
+    const d = await r.json();
+    summaries[id] = d.text || "Summary unavailable.";
+  } catch(e) {
+    summaries[id] = "Summary unavailable (network error).";
+    requested[id] = false; // allow retry on next refresh
+  }
+  render();
+}
+
+
+function render() {
+  if (!DATA) return;
+  const v = $("#view"); v.innerHTML = "";
+
+  if (TAB === "matches") {
+    const live = []; // openfootball has no live flag; finished vs upcoming only
+    const finished = DATA.matches.map((m,i)=>({m,i})).filter(x=>isFinished(x.m));
+    const upcoming = DATA.matches.map((m,i)=>({m,i})).filter(x=>isUpcoming(x.m));
+    v.append(el("h2", { class:"sec" }, document.createTextNode("PLAYED")));
+    if (!finished.length) v.append(el("p", { class:"scorerline" }, document.createTextNode("No results yet.")));
+    finished.reverse().forEach(x => v.append(matchCard(x.m, x.i)));
+    v.append(el("h2", { class:"sec" }, document.createTextNode("UPCOMING")));
+    upcoming.forEach(x => v.append(matchCard(x.m, x.i)));
+  }
+
+  if (TAB === "standings") {
+    const st = computeStandings();
+    st.forEach(g => {
+      v.append(el("div", { class:"grp-title" }, document.createTextNode(g.group)));
+      const t = el("table");
+      t.innerHTML = `<thead><tr><th class="l">#</th><th class="l">Team</th>
+        <th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr></thead>`;
+      const tb = el("tbody");
+      g.table.forEach((r,idx) => {
+        const tr = el("tr", { class: idx<2 ? "qual" : "" });
+        tr.innerHTML = `<td class="l" style="color:${idx<2?'var(--accent)':'var(--muted)'}">${idx+1}</td>
+          <td class="l" style="font-weight:600">${r.team}</td>
+          <td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td>
+          <td>${r.GF}</td><td>${r.GA}</td><td>${r.GD}</td><td style="font-weight:700">${r.Pts}</td>`;
+        tb.append(tr);
+      });
+      t.append(tb); v.append(t);
+    });
+  }
+
+  if (TAB === "scorers") {
+    const sc = computeScorers();
+    if (!sc.length) { v.append(el("p", { class:"scorerline" }, document.createTextNode("No goals recorded yet."))); return; }
+    const t = el("table");
+    t.innerHTML = `<thead><tr><th class="l">#</th><th class="l">Player</th><th class="l">Team</th><th>Goals</th><th>Pens</th></tr></thead>`;
+    const tb = el("tbody");
+    sc.forEach((s,i) => {
+      const tr = el("tr");
+      tr.innerHTML = `<td class="l" style="color:var(--muted)">${i+1}</td>
+        <td class="l" style="font-weight:600">${s.name}</td>
+        <td class="l" style="color:var(--muted)">${s.team}</td>
+        <td style="color:var(--gold);font-weight:700">${s.goals}</td>
+        <td>${s.pens||0}</td>`;
+      tb.append(tr);
+    });
+    t.append(tb); v.append(t);
+  }
+}
+
+document.querySelectorAll(".tab").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    TAB = b.dataset.tab; render();
+  };
+});
+
+load();
+setInterval(load, 300000); // refresh every 5 min
+</script>
+</body>
+</html>
